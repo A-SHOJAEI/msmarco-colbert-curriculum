@@ -1,0 +1,63 @@
+project:
+  name: msmarco-colbert-curriculum
+  title: ColBERT with Curriculum Learning for MS MARCO Passage Retrieval
+  research_question: Can uncertainty-aware hard-negative curriculum learning improve ColBERT passage retrieval quality over fixed-negative training on MS MARCO?
+  artifacts_dir: artifacts
+
+seed: 13
+deterministic: true
+device: cuda
+
+data:
+  mode: subset
+  raw_dir: data/raw
+  processed_dir: data/processed/subset
+  subset:
+    num_dev_queries: 200
+    num_train_triples: 10000
+  downloads:
+    - url: https://msmarco.z22.web.core.windows.net/msmarcoranking/collection.tar.gz
+      filename: collection.tar.gz
+    - url: https://msmarco.z22.web.core.windows.net/msmarcoranking/queries.tar.gz
+      filename: queries.tar.gz
+    - url: https://msmarco.z22.web.core.windows.net/msmarcoranking/qrels.dev.tsv
+      filename: qrels.dev.tsv
+    - url: https://msmarco.z22.web.core.windows.net/msmarcoranking/qrels.train.tsv
+      filename: qrels.train.tsv
+    - url: https://msmarco.z22.web.core.windows.net/msmarcoranking/triples.train.small.tar.gz
+      filename: triples.train.small.tar.gz
+
+training:
+  output_dir: artifacts/checkpoints
+  embedding_dim: 128
+  max_query_len: 32
+  max_passage_len: 128
+  batch_size: 16
+  gradient_accumulation_steps: 2
+  num_epochs: 2
+  learning_rate: 3.0e-6
+  weight_decay: 0.01
+  ann_candidates: 100
+  curriculum_start_epoch: 2
+  curriculum_refresh_fraction: 0.3
+  fixed_negative_pool_size: 32
+
+evaluation:
+  topk: 100
+  rerank_k: 100
+  latency_trials: 20
+  recall_target: 0.5
+  randomization_trials: 1000
+
+bm25:
+  tune:
+    k1_values: [0.6, 0.9, 1.2, 1.5]
+    b_values: [0.3, 0.5, 0.7]
+
+experiments:
+  run:
+    - curriculum_colbert
+    - baseline_bm25
+    - baseline_vanilla_colbert
+    - ablation_no_curriculum_fixed_negatives
+    - ablation_single_vector_mean_pooling
